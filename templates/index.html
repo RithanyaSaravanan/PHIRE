@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Matcher | PurpleHire</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(to bottom right, #f8bbd0, #ffffff);
+            font-family: 'Segoe UI', sans-serif;
+            color: #4a148c;
+            min-height: 100vh;
+        }
+        .card {
+            border-radius: 20px;
+            box-shadow: 0px 8px 16px rgba(74, 20, 140, 0.2);
+            border: none;
+            margin-bottom: 20px;
+        }
+        .card-header {
+            background: linear-gradient(to right, #9c27b0, #e91e63);
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+            border-radius: 20px 20px 0 0;
+            text-align: center;
+            padding: 15px;
+        }
+        .btn-primary {
+            background-color: #e91e63;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 20px;
+            font-weight: 600;
+        }
+        .btn-primary:hover {
+            background-color: #ad1457;
+        }
+        .btn-success {
+            background-color: #4caf50;
+            border: none;
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-weight: 600;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+            border: none;
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-weight: 600;
+        }
+        .form-label {
+            font-weight: 600;
+            color: #6a1b9a;
+        }
+        .search-container {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        .table-responsive {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .table thead {
+            background: linear-gradient(to right, #9c27b0, #e91e63);
+            color: white;
+        }
+        .table th {
+            border: none;
+            padding: 15px;
+            font-weight: 600;
+        }
+        .table td {
+            padding: 12px 15px;
+            vertical-align: middle;
+            border-color: #f8bbd0;
+        }
+        .table tbody tr:hover {
+            background-color: #fff8fb;
+        }
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        .badge-strong {
+            background: linear-gradient(45deg, #4caf50, #8bc34a);
+            color: white;
+        }
+        .badge-medium {
+            background: linear-gradient(45deg, #ff9800, #ffc107);
+            color: white;
+        }
+        .badge-weak {
+            background: linear-gradient(45deg, #f44336, #e91e63);
+            color: white;
+        }
+        .status-message {
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .skills-list {
+            font-size: 0.9em;
+            color: #6a1b9a;
+        }
+        .matched-skills {
+            color: #e91e63;
+            font-weight: 600;
+        }
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #6a1b9a;
+        }
+        .application-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #4caf50;
+        }
+        .applications-section {
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <!-- Header Card -->
+        <div class="card mx-auto mb-4">
+            <div class="card-header">
+                💼 Job Matcher - Find and Apply for Jobs
+            </div>
+        </div>
+
+        <!-- Search Section -->
+        <div class="card mx-auto">
+            <div class="card-body">
+                <div id="statusMessage" class="status-message"></div>
+                
+                <div class="search-container">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <label class="form-label">Enter Candidate Name</label>
+                            <input type="text" class="form-control" id="candidateName" 
+                                   placeholder="e.g. Alice" style="border-radius: 10px;">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">&nbsp;</label>
+                            <button class="btn btn-primary w-100" onclick="searchJobs()">
+                                🔍 Show Matching Jobs
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Table -->
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Job Title</th>
+                                <th>Company</th>
+                                <th>Location</th>
+                                <th>Required Skills</th>
+                                <th>Matched Skills</th>
+                                <th>Experience</th>
+                                <th>Match Score</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsBody">
+                            <!-- Results will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- No Results Message -->
+                <div id="noResults" class="no-results" style="display:none">
+                    <h5>No matching jobs found</h5>
+                    <p>Try adjusting your skills or location preferences</p>
+                </div>
+
+                <!-- Applications Section -->
+                <div class="applications-section" id="applicationsSection" style="display: none;">
+                    <h5 class="form-label mb-3">📬 Your Job Applications</h5>
+                    <div id="applicationsList">
+                        <!-- Applications will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal fade" id="confirmationModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirm Application</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to apply for <strong id="jobTitleConfirm"></strong> at <strong id="companyConfirm"></strong>?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-success" onclick="confirmApplication()">Yes, Apply</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentCandidateId = null;
+        let currentJobId = null;
+
+        async function searchJobs() {
+            const name = document.getElementById("candidateName").value.trim();
+            const statusDiv = document.getElementById("statusMessage");
+            
+            if (!name) {
+                statusDiv.innerHTML = `<span class="text-danger">Please enter a candidate name.</span>`;
+                return;
+            }
+
+            // Clear previous results
+            document.getElementById("resultsBody").innerHTML = "";
+            document.getElementById("noResults").style.display = "none";
+            document.getElementById("applicationsSection").style.display = "none";
+            statusDiv.innerHTML = `<span class="text-info">Searching for matching jobs...</span>`;
+
+            try {
+                // Step 1: Find candidate by name
+                const res1 = await fetch(`/get_candidate_by_name/${encodeURIComponent(name)}`);
+                const cand = await res1.json();
+                
+                if (cand.error) {
+                    statusDiv.innerHTML = `<span class="text-danger">${cand.error}</span>`;
+                    return;
+                }
+
+                currentCandidateId = cand.id;
+
+                // Step 2: Get matching jobs
+                const res2 = await fetch(`/match_jobs/${cand.id}`);
+                const data = await res2.json();
+
+                if (data.error) {
+                    statusDiv.innerHTML = `<span class="text-danger">${data.error}</span>`;
+                    return;
+                }
+
+                const tbody = document.getElementById("resultsBody");
+                
+                if (!data.matches || data.matches.length === 0) {
+                    document.getElementById("noResults").style.display = "block";
+                    statusDiv.innerHTML = `<span class="text-warning">No matching jobs found for ${name}.</span>`;
+                    return;
+                }
+
+                // Populate results
+                data.matches.forEach(job => {
+                    let scoreClass = "badge-weak";
+                    if (job.score >= 5) scoreClass = "badge-strong";
+                    else if (job.score >= 3) scoreClass = "badge-medium";
+
+                    const applyButton = job.already_applied 
+                        ? `<button class="btn btn-secondary btn-sm" disabled>✅ Applied</button>`
+                        : `<button class="btn btn-success btn-sm" onclick="showConfirmation(${job.job_id}, '${job.title}', '${job.company}')">Apply</button>`;
+
+                    const row = document.createElement("tr");
+                    row.innerHTML = `
+                        <td><strong>${job.title}</strong></td>
+                        <td>${job.company}</td>
+                        <td>${job.location}</td>
+                        <td class="skills-list">${job.required_skills.join(", ")}</td>
+                        <td class="matched-skills">${job.matched_skills.join(", ")}</td>
+                        <td>${job.min_experience} - ${job.max_experience} yrs</td>
+                        <td><span class="badge ${scoreClass}">${job.score}/10</span></td>
+                        <td>${applyButton}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+                statusDiv.innerHTML = `<span class="text-success">Found ${data.matches.length} matching jobs for ${name}!</span>`;
+
+                // Load applications
+                await loadApplications();
+
+            } catch (err) {
+                statusDiv.innerHTML = `<span class="text-danger">Error fetching data. Please try again.</span>`;
+                console.error(err);
+            }
+        }
+
+        function showConfirmation(jobId, jobTitle, company) {
+            currentJobId = jobId;
+            document.getElementById('jobTitleConfirm').textContent = jobTitle;
+            document.getElementById('companyConfirm').textContent = company;
+            
+            const modal = new bootstrap.Modal(document.getElementById('confirmationModal'));
+            modal.show();
+        }
+
+        async function confirmApplication() {
+            if (!currentCandidateId || !currentJobId) return;
+
+            const statusDiv = document.getElementById("statusMessage");
+            statusDiv.innerHTML = `<span class="text-info">Submitting application...</span>`;
+
+            try {
+                const response = await fetch('/apply_job', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        candidate_id: currentCandidateId,
+                        job_id: currentJobId
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    statusDiv.innerHTML = `<span class="text-success">${result.message}</span>`;
+                    
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('confirmationModal'));
+                    modal.hide();
+                    
+                    // Refresh results
+                    await searchJobs();
+                } else {
+                    statusDiv.innerHTML = `<span class="text-danger">${result.error}</span>`;
+                }
+            } catch (err) {
+                statusDiv.innerHTML = `<span class="text-danger">Error submitting application.</span>`;
+                console.error(err);
+            }
+        }
+
+        async function loadApplications() {
+            if (!currentCandidateId) return;
+
+            try {
+                const response = await fetch(`/get_applications/${currentCandidateId}`);
+                const data = await response.json();
+
+                if (data.applications && data.applications.length > 0) {
+                    document.getElementById('applicationsSection').style.display = 'block';
+                    const applicationsList = document.getElementById('applicationsList');
+                    
+                    applicationsList.innerHTML = data.applications.map(app => `
+                        <div class="application-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">${app.job_title}</h6>
+                                    <p class="mb-1 text-muted">${app.company} • Applied on ${new Date(app.applied_date).toLocaleDateString()}</p>
+                                </div>
+                                <span class="badge ${app.status === 'Applied' ? 'badge-medium' : 'badge-strong'}">${app.status}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (err) {
+                console.error('Error loading applications:', err);
+            }
+        }
+
+        // Allow Enter key to trigger search
+        document.getElementById("candidateName").addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchJobs();
+            }
+        });
+    </script>
+</body>
+</html>

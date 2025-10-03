@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Update Candidate Profile | PurpleHire</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(to bottom right, #f8bbd0, #ffffff);
+      font-family: 'Segoe UI', sans-serif;
+      color: #4a148c;
+      margin: 0;
+      display: flex;
+      min-height: 100vh;
+    }
+    .sidebar {
+        width: 250px;
+        background: linear-gradient(to bottom, #9c27b0, #e91e63);
+        color: white;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        padding-top: 30px;
+        box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+    }
+    .sidebar h2 {
+        text-align: center;
+        margin-bottom: 40px;
+        font-weight: bold;
+        color: white;
+    }
+    .sidebar a {
+        color: white;
+        text-decoration: none;
+        padding: 15px 25px;
+        display: block;
+        transition: background 0.3s;
+        border-radius: 8px;
+        margin: 5px 15px;
+    }
+    .sidebar a:hover {
+        background-color: rgba(255, 255, 255, 0.2);
+    }
+    .content {
+        flex-grow: 1;
+        padding: 40px;
+        overflow-y: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .card {
+      border-radius: 20px;
+      box-shadow: 0px 8px 16px rgba(74, 20, 140, 0.2);
+      border: none;
+      width: 100%;
+      max-width: 600px;
+    }
+    .card-header {
+      background: linear-gradient(to right, #9c27b0, #e91e63);
+      color: white;
+      font-weight: bold;
+      font-size: 20px;
+      border-radius: 20px 20px 0 0;
+      text-align: center;
+      padding: 15px;
+    }
+    .btn-primary {
+      background-color: #e91e63;
+      border: none;
+      border-radius: 10px;
+    }
+    .btn-primary:hover {
+      background-color: #ad1457;
+    }
+    .form-label {
+      font-weight: 600;
+      color: #6a1b9a;
+    }
+    .status-message {
+      font-weight: bold;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+    <!-- Sidebar Menu -->
+    <div class="sidebar">
+        <h2>PurpleHire</h2>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('open_roles_page') }}">Open Roles</a>
+        <a href="#">My Applications</a>
+        <a href="#">Job Search</a>
+        <div style="flex-grow:1"></div>
+        <a href="{{ url_for('candidate_page') }}">Create Profile</a>
+        <a href="{{ url_for('update_candidate_page') }}">Update Profile</a>
+    </div>
+
+  <div class="content">
+    <div class="card">
+      <div class="card-header">Update Candidate Profile</div>
+      <div class="card-body">
+        <div id="statusMessage" class="status-message"></div>
+        
+        <!-- Email Search Form -->
+        <div class="mb-4 p-3 border rounded">
+          <h5 class="form-label">Find Your Profile</h5>
+          <div class="input-group">
+            <input type="email" class="form-control" id="searchEmail" placeholder="Enter your email to load profile">
+            <button class="btn btn-primary" onclick="loadCandidate()">Load Profile</button>
+          </div>
+        </div>
+
+        <form id="updateForm" style="display: none;">
+          <input type="hidden" id="candidateId">
+          <div class="mb-3">
+            <label class="form-label">Email Address (Cannot be changed)</label>
+            <input type="email" class="form-control" id="email" readonly required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Username</label>
+            <input type="text" class="form-control" id="name" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Gender</label>
+            <select class="form-control" id="gender" required>
+              <option value="">Select Gender</option>
+              <option>Male</option>
+              <option>Female</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Date of Birth</label>
+            <input type="date" class="form-control" id="dob" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Age</label>
+            <input type="number" class="form-control" id="age" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Experience (Years)</label>
+            <input type="number" class="form-control" id="experience" min="0" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Skills</label>
+            <input type="text" class="form-control" id="skills" placeholder="e.g. Python, SQL, React" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Preferred Job Type</label>
+            <input type="text" class="form-control" id="jobType" placeholder="e.g. Full-time, Internship" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Preferred Job Location</label>
+            <input type="text" class="form-control" id="jobLocation" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Update Profile</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function loadCandidate() {
+      const email = document.getElementById("searchEmail").value;
+      if (!email) {
+        alert("Please enter your email address");
+        return;
+      }
+
+      fetch(`/get_candidate_by_email/${encodeURIComponent(email)}`)
+        .then(res => res.json())
+        .then(data => {
+          const statusDiv = document.getElementById("statusMessage");
+          if (data.status === "success") {
+            const c = data.candidate;
+            document.getElementById("candidateId").value = c.id;
+            document.getElementById("email").value = c.email;
+            document.getElementById("name").value = c.name;
+            document.getElementById("gender").value = c.gender;
+            document.getElementById("dob").value = c.dob;
+            document.getElementById("age").value = c.age;
+            document.getElementById("experience").value = c.experience_years;
+            document.getElementById("skills").value = c.skills;
+            document.getElementById("jobType").value = c.job_type;
+            document.getElementById("jobLocation").value = c.location;
+            
+            document.getElementById("updateForm").style.display = 'block';
+            statusDiv.innerHTML = `<span class="text-success">Profile loaded successfully!</span>`;
+          } else {
+            document.getElementById("updateForm").style.display = 'none';
+            statusDiv.innerHTML = `<span class="text-danger">${data.error}</span>`;
+          }
+        })
+        .catch(error => {
+          document.getElementById("statusMessage").innerHTML = `<span class="text-danger">Error loading profile</span>`;
+        });
+    }
+
+    document.getElementById("updateForm").addEventListener("submit", async function(event) {
+      event.preventDefault();
+      const data = {
+        id: document.getElementById("candidateId").value,
+        email: document.getElementById("email").value,
+        name: document.getElementById("name").value,
+        gender: document.getElementById("gender").value,
+        dob: document.getElementById("dob").value,
+        age: parseInt(document.getElementById("age").value),
+        experience_years: parseInt(document.getElementById("experience").value),
+        skills: document.getElementById("skills").value,
+        job_type: document.getElementById("jobType").value,
+        location: document.getElementById("jobLocation").value
+      };
+
+      try {
+        const response = await fetch("/update_candidate", {
+          method: "PUT",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+        const statusDiv = document.getElementById("statusMessage");
+        if (result.status === "success") {
+          statusDiv.innerHTML = `<span class="text-success">${result.message}</span>`;
+        } else {
+          statusDiv.innerHTML = `<span class="text-danger">Error: ${result.error}</span>`;
+        }
+      } catch (error) {
+        document.getElementById("statusMessage").innerHTML = `<span class="text-danger">Error: ${error.message}</span>`;
+      }
+    });
+  </script>
+</body>
+</html>
